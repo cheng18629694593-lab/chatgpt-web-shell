@@ -1,19 +1,26 @@
 [CmdletBinding()]
 param(
     [string]$CommitMessage = "Publish ChatGPT web shell",
-    [string]$RepositoryUrl = "https://github.com/cheng18629694593-lab/chatgpt-web-shell.git"
+    [string]$RepositoryUrl = "https://github.com/cheng18629694593-lab/chatgpt-web-shell.git",
+    [string]$ProxyUrl = "http://127.0.0.1:7900"
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
-git config --global https.proxy http://127.0.0.1:7900
+$gitProxyOptions = @()
+if (-not [string]::IsNullOrWhiteSpace($ProxyUrl)) {
+    # Apply the proxy only to Git processes launched by this script. It does not
+    # write to global or repository Git configuration.
+    $gitProxyOptions = @("-c", "http.proxy=$ProxyUrl", "-c", "https.proxy=$ProxyUrl")
+}
+
 function Invoke-Git {
     param(
         [Parameter(ValueFromRemainingArguments = $true)]
         [string[]]$Arguments
     )
 
-    & git @Arguments
+    & git @gitProxyOptions @Arguments
     if ($LASTEXITCODE -ne 0) {
         throw "Git command failed: git $($Arguments -join ' ')"
     }
@@ -25,10 +32,35 @@ function Get-GitOutput {
         [string[]]$Arguments
     )
 
-    $output = & git @Arguments 2>$null
+    $output = & git @gitProxyOptions @Arguments 2>$null
     return [PSCustomObject]@{
         ExitCode = $LASTEXITCODE
         Lines = @($output)
+    }
+}
+
+function Invoke-GitNetworkWithRetry {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Description,
+
+        [Parameter(Mandatory = $true)]
+        [string[]]$Arguments
+    )
+
+    $maximumAttempts = 3
+    for ($attempt = 1; $attempt -le $maximumAttempts; $attempt++) {
+        try {
+            Invoke-Git @Arguments
+            return
+        } catch {
+            if ($attempt -eq $maximumAttempts) {
+                throw
+            }
+
+            Write-Host "$Description failed (attempt $attempt of $maximumAttempts). Retrying in 3 seconds..."
+            Start-Sleep -Seconds 3
+        }
     }
 }
 
@@ -100,7 +132,7 @@ try {
         Write-Host "No new file changes to commit."
     }
 
-    Invoke-Git fetch origin main
+    Invoke-GitNetworkWithRetry -Description "GitHub fetch through $ProxyUrl" -Arguments @("fetch", "origin", "main")
     $remoteBranch = Get-GitOutput rev-parse --verify origin/main
     if ($remoteBranch.ExitCode -ne 0) {
         throw "The GitHub repository has no main branch. Create the repository on GitHub first, then run this script again."
@@ -127,7 +159,7 @@ try {
         }
     }
 
-    Invoke-Git push -u origin main
+    Invoke-GitNetworkWithRetry -Description "GitHub push through $ProxyUrl" -Arguments @("push", "-u", "origin", "main")
     Write-Host "Success. Open GitHub Actions and run 'Build iOS IPA'."
 } finally {
     Pop-Location
