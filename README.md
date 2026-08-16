@@ -35,6 +35,25 @@ Windows 可用于编辑代码；iOS 编译与 IPA 打包必须在 macOS/Xcode �
 
 GitHub Actions 工作流会执行相同流程并上传 IPA 工件。安装和签名适配请在自己的 TrollStore 设备上完成；本项目不伪装官方 ChatGPT App。
 
+## 从 Windows 一键发布到 GitHub
+
+首次使用前，在仓库根目录设置一次 Git 身份（邮箱使用 GitHub 已验证邮箱）：
+
+```powershell
+git config user.name "你的 GitHub 显示名"
+git config user.email "你的 GitHub 已验证邮箱"
+```
+
+如果你正停留在 Vim 的 Git 提交信息编辑器中，先按 `Esc`，输入 `:q!`，再按回车退出。之后双击 `Scripts\\push-to-github.cmd` 即可发布。
+
+也可以从 PowerShell 运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Scripts\push-to-github.ps1 -CommitMessage "描述本次修改"
+```
+
+脚本会自动恢复中断的 rebase、提交当前变更、保留远程 `main` 的历史并推送到 `cheng18629694593-lab/chatgpt-web-shell`。它不使用强制推送、不打开 Vim；对于 GitHub 自动生成的首次 README，它会保留项目版 README。远程存在其他文件或合并冲突时，脚本会停止而不覆盖它们。
+
 ## 真机横幅诊断
 
 Debug 构建可调用 `WebShellStore.logPromotionDiagnostics()`，它只记录屏幕顶部、已匹配 App 推广文案的候选元素结构。它不会记录 Cookie、凭据或聊天内容。首次真机测试后，用诊断结果细化 `PromotionBannerScript` 的规则。
