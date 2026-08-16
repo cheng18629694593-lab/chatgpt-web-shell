@@ -15,6 +15,9 @@ struct WebShellScreen: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var shell: WebShellStore
     @State private var showingClearConfirmation = false
+    @State private var dragTranslation = CGSize.zero
+    @AppStorage("webShellControlOffsetX") private var controlOffsetX: Double = 0
+    @AppStorage("webShellControlOffsetY") private var controlOffsetY: Double = 0
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -25,25 +28,10 @@ struct WebShellScreen: View {
                     .padding(24)
             }
 
-            Menu {
-                Button("返回", action: shell.goBack)
-                    .disabled(!shell.canGoBack)
-                Button("重新加载", action: shell.reload)
-                Toggle("隐藏 ChatGPT App 推广横幅", isOn: $settings.hidePromotionBanner)
-                Divider()
-                Button("清理网站数据", role: .destructive) {
-                    showingClearConfirmation = true
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-                    .padding(12)
-                    .background(.ultraThinMaterial, in: Circle())
+            GeometryReader { geometry in
+                controlMenu(in: geometry.size)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
-            .padding(.top, 8)
-            .padding(.trailing, 12)
-            .accessibilityLabel("网页控制")
         }
         .alert("清理 ChatGPT 网站数据？", isPresented: $showingClearConfirmation) {
             Button("取消", role: .cancel) {}
@@ -53,6 +41,57 @@ struct WebShellScreen: View {
         } message: {
             Text("这会移除本应用中的 ChatGPT 网页登录状态和缓存。")
         }
+    }
+
+    private func controlMenu(in containerSize: CGSize) -> some View {
+        let position = storedControlPosition
+            .applying(translation: dragTranslation)
+            .clamped(in: containerSize)
+
+        return Menu {
+            Button("返回", action: shell.goBack)
+                .disabled(!shell.canGoBack)
+            Button("重新加载", action: shell.reload)
+            Toggle("隐藏 ChatGPT App 推广横幅", isOn: $settings.hidePromotionBanner)
+            Button("重置控制位置", action: resetControlPosition)
+            Divider()
+            Button("清理网站数据", role: .destructive) {
+                showingClearConfirmation = true
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle.fill")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .padding(12)
+                .background(.ultraThinMaterial, in: Circle())
+        }
+        .padding(.top, FloatingControlPosition.verticalInset)
+        .padding(.trailing, FloatingControlPosition.horizontalInset)
+        .offset(x: position.x, y: position.y)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 8)
+                .onChanged { value in
+                    dragTranslation = value.translation
+                }
+                .onEnded { value in
+                    let finalPosition = storedControlPosition
+                        .applying(translation: value.translation)
+                        .clamped(in: containerSize)
+                    controlOffsetX = Double(finalPosition.x)
+                    controlOffsetY = Double(finalPosition.y)
+                    dragTranslation = .zero
+                }
+        )
+        .accessibilityLabel("网页控制。可拖动以避开网页按钮")
+    }
+
+    private var storedControlPosition: FloatingControlPosition {
+        FloatingControlPosition(x: CGFloat(controlOffsetX), y: CGFloat(controlOffsetY))
+    }
+
+    private func resetControlPosition() {
+        controlOffsetX = 0
+        controlOffsetY = 0
     }
 }
 
