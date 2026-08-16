@@ -1,0 +1,41 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Run unit tests
+        run: >-
+          xcodebuild test
+          -project ChatGPTWebShell.xcodeproj
+          -scheme ChatGPTWebShell
+          -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
+      - name: Build unsigned device app
+        run: >-
+          xcodebuild build
+          -project ChatGPTWebShell.xcodeproj
+          -scheme ChatGPTWebShell
+          -configuration Release
+          -sdk iphoneos
+          -derivedDataPath DerivedData
+          CODE_SIGNING_ALLOWED=NO
+      - name: Package IPA
+        run: >-
+          bash Scripts/package-ipa.sh
+          DerivedData/Build/Products/Release-iphoneos/ChatGPTWebShell.app
+          dist/ChatGPTWebShell.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChatGPTWebShell-ipa
+          path: dist/ChatGPTWebShell.ipa
+
