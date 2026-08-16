@@ -6,8 +6,7 @@
 
 - 全屏、持久化 `WKWebView` 打开 `https://chatgpt.com`。
 - 缓存和网页登录由 WebKit 的应用内网站数据存储管理。
-- 顶部菜单提供返回、重新加载、清理网站数据和“隐藏 ChatGPT App 推广横幅”开关。
-- 横幅处理仅在 `chatgpt.com` 中运行；根据顶部位置、推广文案与“打开”控件组合判断，不以聊天消息文字作为唯一条件。
+- 顶部控制菜单提供返回、重新加载和清理网站数据；可拖动到不遮挡网页的位置。
 
 ## 在 macOS 上构建
 
@@ -53,7 +52,3 @@ powershell -ExecutionPolicy Bypass -File .\Scripts\push-to-github.ps1 -CommitMes
 ```
 
 脚本会自动恢复中断的 rebase、提交当前变更、保留远程 `main` 的历史并推送到 `cheng18629694593-lab/chatgpt-web-shell`。它不使用强制推送、不打开 Vim；对于 GitHub 自动生成的首次 README，它会保留项目版 README。远程存在其他文件或合并冲突时，脚本会停止而不覆盖它们。
-
-## 真机横幅诊断
-
-Debug 构建可调用 `WebShellStore.logPromotionDiagnostics()`，它只记录屏幕顶部、已匹配 App 推广文案的候选元素结构。它不会记录 Cookie、凭据或聊天内容。首次真机测试后，用诊断结果细化 `PromotionBannerScript` 的规则。

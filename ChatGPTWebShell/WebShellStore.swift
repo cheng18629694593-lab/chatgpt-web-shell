@@ -9,20 +9,16 @@ final class WebShellStore: NSObject, ObservableObject {
     @Published private(set) var sessionState: WebSessionState = .loading
     @Published private(set) var isShowingLaunchAnimation = true
 
-    private let settings: AppSettings
     private let websiteDataStore: WKWebsiteDataStore
-    private var settingsCancellable: AnyCancellable?
     private var hasCompletedInitialLoad = false
     private(set) var webView: WKWebView!
 
-    init(settings: AppSettings) {
-        self.settings = settings
+    override init() {
         self.websiteDataStore = .default()
         super.init()
 
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = websiteDataStore
-        installPromotionScript(into: configuration.userContentController)
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
@@ -30,13 +26,6 @@ final class WebShellStore: NSObject, ObservableObject {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.isOpaque = false
         webView.backgroundColor = .systemBackground
-
-        settingsCancellable = settings.$hidePromotionBanner
-            .dropFirst()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                self?.refreshPromotionInjection()
-            }
 
         loadHome()
     }
@@ -69,36 +58,6 @@ final class WebShellStore: NSObject, ObservableObject {
                 completion()
             }
         }
-    }
-
-    #if DEBUG
-    func logPromotionDiagnostics() {
-        webView.evaluateJavaScript(PromotionBannerDiagnostics.source) { result, error in
-            if let error = error {
-                NSLog("Promotion diagnostics failed: %@", error.localizedDescription)
-            } else if let result = result {
-                NSLog("Promotion diagnostics: %@", String(describing: result))
-            }
-        }
-    }
-    #endif
-
-    private func refreshPromotionInjection() {
-        let controller = webView.configuration.userContentController
-        controller.removeAllUserScripts()
-        installPromotionScript(into: controller)
-        reload()
-    }
-
-    private func installPromotionScript(into controller: WKUserContentController) {
-        guard settings.hidePromotionBanner else { return }
-        controller.addUserScript(
-            WKUserScript(
-                source: PromotionBannerScript.source,
-                injectionTime: .atDocumentStart,
-                forMainFrameOnly: true
-            )
-        )
     }
 
     private func updateNavigationState() {

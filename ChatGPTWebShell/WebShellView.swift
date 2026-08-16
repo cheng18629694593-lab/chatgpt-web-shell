@@ -12,7 +12,6 @@ struct WebShellView: UIViewRepresentable {
 }
 
 struct WebShellScreen: View {
-    @ObservedObject var settings: AppSettings
     @ObservedObject var shell: WebShellStore
     @State private var showingClearConfirmation = false
     @State private var dragTranslation = CGSize.zero
@@ -59,7 +58,6 @@ struct WebShellScreen: View {
             Button("返回", action: shell.goBack)
                 .disabled(!shell.canGoBack)
             Button("重新加载", action: shell.reload)
-            Toggle("隐藏 ChatGPT App 推广横幅", isOn: $settings.hidePromotionBanner)
             Button("重置控制位置", action: resetControlPosition)
             Divider()
             Button("清理网站数据", role: .destructive) {
