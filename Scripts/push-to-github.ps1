@@ -6,7 +6,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
-
+git config --global https.proxy http://127.0.0.1:7890
 function Invoke-Git {
     param(
         [Parameter(ValueFromRemainingArguments = $true)]
