@@ -15,11 +15,18 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Run unit tests
-        run: >-
-          xcodebuild test
-          -project ChatGPTWebShell.xcodeproj
-          -scheme ChatGPTWebShell
-          -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
+        run: |
+          SIMULATOR_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ { print $2; exit }')"
+          if [ -z "$SIMULATOR_ID" ]; then
+            echo "No available iPhone simulator found on this runner."
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Testing on simulator: $SIMULATOR_ID"
+          xcodebuild test \
+            -project ChatGPTWebShell.xcodeproj \
+            -scheme ChatGPTWebShell \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID"
       - name: Build unsigned device app
         run: >-
           xcodebuild build
