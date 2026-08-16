@@ -19,7 +19,6 @@ struct WebShellScreen: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             WebShellView(webView: shell.webView)
-                .ignoresSafeArea()
 
             if shell.sessionState == .recoveryRequired {
                 RecoveryView(reload: shell.loadHome)

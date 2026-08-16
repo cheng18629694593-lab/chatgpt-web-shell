@@ -8,6 +8,8 @@ ChatGPT 官方 iOS 客户端已不再支持用户的 iOS 16.5 设备，而 Safar
 - 增加启动预热、持久网站数据和前后台复用策略，改善重复启动与返回应用时的加载体感。
 - 增加一个仅对 ChatGPT 页面生效、可由用户开关的顶部 App 推广横幅隐藏功能；它在横幅动态插入后仍会生效，并避免影响聊天正文。
 - 提供最小的本地控制能力：重新加载、网页后退、清理网站数据及横幅隐藏设置。
+- 适配 iPhone 14 Pro Max 等带顶部传感器区域的设备：网页和原生控制均尊重安全区，保证页面顶部可点击。
+- 增加独立的网页壳应用图标，不使用官方 ChatGPT 标识或 Bundle Identifier。
 - 不实现 OpenAI API 调用、帐号会话导出、私有接口模拟、模型能力重建或服务端代理。
 
 ## Capabilities
@@ -24,5 +26,6 @@ ChatGPT 官方 iOS 客户端已不再支持用户的 iOS 16.5 设备，而 Safar
 ## Impact
 
 - 新增 iOS 原生项目、SwiftUI/UIKit 容器、WebKit 和本地设置存储。
+- 新增 App Icon 资源及 iPhone 安全区布局验证。
 - 构建需使用 macOS/Xcode 或 macOS CI；Windows 仍可用于编辑与版本控制。
 - 产物为供 TrollStore 安装和设备测试的 IPA；不需要 OpenAI API Key，也不增加外部后端、第三方 SDK 或网络代理。
