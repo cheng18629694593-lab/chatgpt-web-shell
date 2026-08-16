@@ -3,7 +3,7 @@ import XCTest
 
 final class PromotionBannerScriptTests: XCTestCase {
     func testScriptIsLimitedToChatGPTHosts() {
-        XCTAssertTrue(PromotionBannerScript.source.contains("chatgpt\\\\.com"))
+        XCTAssertTrue(PromotionBannerScript.source.contains("chatgpt\\.com"))
         XCTAssertTrue(PromotionBannerScript.source.contains("location.hostname"))
     }
 
