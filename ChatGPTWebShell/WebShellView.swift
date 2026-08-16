@@ -32,7 +32,14 @@ struct WebShellScreen: View {
                 controlMenu(in: geometry.size)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
+
+            if shell.isShowingLaunchAnimation {
+                LaunchLoadingView()
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
         }
+        .animation(.easeOut(duration: 0.28), value: shell.isShowingLaunchAnimation)
         .alert("清理 ChatGPT 网站数据？", isPresented: $showingClearConfirmation) {
             Button("取消", role: .cancel) {}
             Button("清理", role: .destructive) {
@@ -92,6 +99,48 @@ struct WebShellScreen: View {
     private func resetControlPosition() {
         controlOffsetX = 0
         controlOffsetY = 0
+    }
+}
+
+private struct LaunchLoadingView: View {
+    @State private var isPulsing = false
+
+    var body: some View {
+        ZStack {
+            Color(red: 0.03, green: 0.06, blue: 0.06)
+                .ignoresSafeArea()
+
+            VStack(spacing: 20) {
+                ZStack {
+                    Circle()
+                        .stroke(.green.opacity(isPulsing ? 0.08 : 0.5), lineWidth: 2)
+                        .frame(width: isPulsing ? 126 : 74, height: isPulsing ? 126 : 74)
+                    Circle()
+                        .fill(.green.opacity(0.16))
+                        .frame(width: 72, height: 72)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 30, weight: .medium))
+                        .foregroundStyle(.green)
+                }
+                .animation(.easeOut(duration: 1.25).repeatForever(autoreverses: false), value: isPulsing)
+
+                VStack(spacing: 6) {
+                    Text("ChatGPT")
+                        .font(.title3.weight(.semibold))
+                    Text("正在准备网页会话…")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                ProgressView()
+                    .tint(.green)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("正在加载 ChatGPT 网页")
+        .onAppear {
+            isPulsing = true
+        }
     }
 }
 

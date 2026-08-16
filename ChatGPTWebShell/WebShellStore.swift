@@ -7,10 +7,12 @@ final class WebShellStore: NSObject, ObservableObject {
 
     @Published private(set) var canGoBack = false
     @Published private(set) var sessionState: WebSessionState = .loading
+    @Published private(set) var isShowingLaunchAnimation = true
 
     private let settings: AppSettings
     private let websiteDataStore: WKWebsiteDataStore
     private var settingsCancellable: AnyCancellable?
+    private var hasCompletedInitialLoad = false
     private(set) var webView: WKWebView!
 
     init(settings: AppSettings) {
@@ -41,6 +43,9 @@ final class WebShellStore: NSObject, ObservableObject {
 
     func loadHome() {
         sessionState = .loading
+        if LaunchAnimationPolicy.shouldShowLaunchAnimation(hasCompletedInitialLoad: hasCompletedInitialLoad) {
+            isShowingLaunchAnimation = true
+        }
         webView.load(URLRequest(url: Self.homeURL, cachePolicy: .useProtocolCachePolicy))
     }
 
@@ -109,23 +114,28 @@ extension WebShellStore: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         sessionState = .ready
+        hasCompletedInitialLoad = true
+        isShowingLaunchAnimation = false
         updateNavigationState()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         guard !isCancelledNavigation(error) else { return }
         sessionState = .recoveryRequired
+        isShowingLaunchAnimation = false
         updateNavigationState()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         guard !isCancelledNavigation(error) else { return }
         sessionState = .recoveryRequired
+        isShowingLaunchAnimation = false
         updateNavigationState()
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         sessionState = .recoveryRequired
+        isShowingLaunchAnimation = false
         updateNavigationState()
     }
 

@@ -6,3 +6,9 @@ enum WebSessionState: Equatable {
     case recoveryRequired
 }
 
+enum LaunchAnimationPolicy {
+    static func shouldShowLaunchAnimation(hasCompletedInitialLoad: Bool) -> Bool {
+        !hasCompletedInitialLoad
+    }
+}
+
